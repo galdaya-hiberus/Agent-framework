@@ -30,7 +30,7 @@ const string AgentName = "MemorySearchAgent";
 string userScope = $"user_{Environment.MachineName}";
 
 // Get a client to create/retrieve/delete server side agents with Azure Foundry Agents.
-AIProjectClient aiProjectClient = new(new Uri(endpoint), new AzureCliCredential());
+AIProjectClient aiProjectClient = new(new Uri(endpoint), new DefaultAzureCredential());
 
 // Step 1: Create a memory store with user profile and chat summary enabled
 MemoryStoreDefaultDefinition memoryStoreDefinition = new(
