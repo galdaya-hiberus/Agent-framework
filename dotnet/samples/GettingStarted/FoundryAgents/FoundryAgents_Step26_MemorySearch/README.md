@@ -4,11 +4,12 @@ This sample demonstrates how to use the Memory Search tool with AI agents. The M
 
 ## What this sample demonstrates
 
+- Creating a memory store with user profile and chat summary support
 - Creating an agent with Memory Search tool capabilities
 - Configuring memory scope for user isolation
 - Having conversations where the agent remembers past information
 - Inspecting memory search results from agent responses
-- Managing agent lifecycle (creation and deletion)
+- Cleaning up both agent and memory store resources
 
 ## Prerequisites
 
@@ -17,43 +18,9 @@ Before you begin, ensure you have the following prerequisites:
 - .NET 10 SDK or later
 - Azure Foundry service endpoint and deployment configured
 - Azure CLI installed and authenticated (for Azure credential authentication)
-- **A pre-created Memory Store** (see below)
+- An embedding model deployed to your Azure AI Foundry project (e.g., `text-embedding-3-small`)
 
 **Note**: This demo uses Azure CLI credentials for authentication. Make sure you're logged in with `az login` and have access to the Azure Foundry resource. For more information, see the [Azure CLI documentation](https://learn.microsoft.com/cli/azure/authenticate-azure-cli-interactively).
-
-### Creating a Memory Store
-
-Memory stores must be created before running this sample. The .NET SDK currently only supports **using** existing memory stores with agents. To create a memory store, use one of these methods:
-
-**Option 1: Azure Portal**
-1. Navigate to your Azure AI Foundry project
-2. Go to the Memory section
-3. Create a new memory store with your desired settings
-
-**Option 2: Python SDK**
-```python
-from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import MemoryStoreDefaultDefinition, MemoryStoreDefaultOptions
-from azure.identity import DefaultAzureCredential
-
-project_client = AIProjectClient(
-    endpoint="https://your-endpoint.openai.azure.com/",
-    credential=DefaultAzureCredential()
-)
-
-memory_store = await project_client.memory_stores.create(
-    name="my-memory-store",
-    description="Memory store for Agent Framework conversations",
-    definition=MemoryStoreDefaultDefinition(
-        chat_model=os.environ["AZURE_AI_CHAT_MODEL_DEPLOYMENT_NAME"],
-        embedding_model=os.environ["AZURE_AI_EMBEDDING_MODEL_DEPLOYMENT_NAME"],
-        options=MemoryStoreDefaultOptions(
-            user_profile_enabled=True,
-            chat_summary_enabled=True
-        )
-    )
-)
-```
 
 ## Environment Variables
 
@@ -62,7 +29,7 @@ Set the following environment variables:
 ```powershell
 $env:AZURE_FOUNDRY_PROJECT_ENDPOINT="https://your-foundry-service.services.ai.azure.com/api/projects/your-foundry-project"
 $env:AZURE_FOUNDRY_PROJECT_DEPLOYMENT_NAME="gpt-4o-mini"  # Optional, defaults to gpt-4o-mini
-$env:AZURE_AI_MEMORY_STORE_NAME="your-memory-store-name"  # Required - name of pre-created memory store
+$env:AZURE_AI_EMBEDDING_MODEL_DEPLOYMENT_NAME="text-embedding-3-small"  # Required - embedding model for memory store
 ```
 
 ## Run the sample
@@ -78,15 +45,16 @@ dotnet run --project .\FoundryAgents_Step26_MemorySearch
 
 The sample will:
 
-1. Create an agent with Memory Search tool configured
-2. Send a message with personal information ("My name is Alice and I love programming in C#")
-3. Wait for memory indexing
-4. Ask the agent to recall the previously shared information
-5. Display memory search results if available in the response
-6. Clean up by deleting the agent (note: memory store persists)
+1. Create a memory store with user profile and chat summary enabled
+2. Create an agent with the Memory Search tool configured
+3. Send a message with personal information ("My name is Alice and I love programming in C#")
+4. Wait for memory indexing
+5. Ask the agent to recall the previously shared information
+6. Display memory search results if available in the response
+7. Clean up by deleting both the agent and the memory store
 
 ## Important notes
 
-- **Memory Store Lifecycle**: Memory stores are long-lived resources and are NOT deleted when the agent is deleted. Clean them up separately via Azure Portal or Python SDK.
 - **Scope**: The `scope` parameter isolates memories per user/context. Use unique identifiers for different users.
 - **Update Delay**: The `UpdateDelay` parameter controls how quickly new memories are indexed.
+- **Embedding Model**: A deployed embedding model is required for the memory store to index and search memories.

@@ -3,6 +3,8 @@
 // This sample demonstrates how to use the Memory Search Tool with AI Agents.
 // The Memory Search Tool enables agents to recall information from previous conversations,
 // supporting user profile persistence and chat summaries across sessions.
+// It shows how to create a memory store, populate it, create an agent with memory search,
+// and verify the agent can recall previously stored information.
 
 using Azure.AI.Projects;
 using Azure.AI.Projects.OpenAI;
@@ -11,11 +13,9 @@ using Microsoft.Agents.AI;
 
 string endpoint = Environment.GetEnvironmentVariable("AZURE_FOUNDRY_PROJECT_ENDPOINT") ?? throw new InvalidOperationException("AZURE_FOUNDRY_PROJECT_ENDPOINT is not set.");
 string deploymentName = Environment.GetEnvironmentVariable("AZURE_FOUNDRY_PROJECT_DEPLOYMENT_NAME") ?? "gpt-4o-mini";
+string embeddingDeploymentName = Environment.GetEnvironmentVariable("AZURE_AI_EMBEDDING_MODEL_DEPLOYMENT_NAME") ?? throw new InvalidOperationException("AZURE_AI_EMBEDDING_MODEL_DEPLOYMENT_NAME is not set.");
 
-// Memory store configuration
-// NOTE: Memory stores must be created beforehand via Azure Portal or Python SDK.
-// The .NET SDK currently only supports using existing memory stores with agents.
-string memoryStoreName = Environment.GetEnvironmentVariable("AZURE_AI_MEMORY_STORE_NAME") ?? throw new InvalidOperationException("AZURE_AI_MEMORY_STORE_NAME is not set.");
+const string MemoryStoreName = "agent-framework-memory-search-sample";
 
 const string AgentInstructions = """
     You are a helpful assistant that remembers past conversations.
@@ -32,51 +32,52 @@ string userScope = $"user_{Environment.MachineName}";
 // Get a client to create/retrieve/delete server side agents with Azure Foundry Agents.
 AIProjectClient aiProjectClient = new(new Uri(endpoint), new AzureCliCredential());
 
-// Create the Memory Search tool configuration
-MemorySearchTool memorySearchTool = new(memoryStoreName, userScope)
-{
-    // Optional: Configure how quickly new memories are indexed (in seconds)
-    UpdateDelay = 1,
+// Step 1: Create a memory store with user profile and chat summary enabled
+MemoryStoreDefaultDefinition memoryStoreDefinition = new(
+    chatModel: deploymentName,
+    embeddingModel: embeddingDeploymentName);
+memoryStoreDefinition.Options = new(userProfileEnabled: true, chatSummaryEnabled: true);
 
-    // Optional: Configure search behavior
-    SearchOptions = new MemorySearchToolOptions
-    {
-        // Additional search options can be configured here if needed
-    }
+MemoryStore memoryStore = await aiProjectClient.MemoryStores.CreateMemoryStoreAsync(
+    name: MemoryStoreName,
+    definition: memoryStoreDefinition,
+    description: "Memory store for Agent Framework memory search sample.");
+Console.WriteLine($"Memory store created: {memoryStore.Name} ({memoryStore.Id})");
+
+// Step 2: Create the Memory Search tool configuration
+MemorySearchTool memorySearchTool = new(memoryStoreName: memoryStore.Name, scope: userScope)
+{
+    UpdateDelay = 1,
 };
 
-// Create the agent with Memory Search tool using native SDK type
+// Step 3: Create the agent with Memory Search tool
+PromptAgentDefinition agentDefinition = new(model: deploymentName)
+{
+    Instructions = AgentInstructions,
+};
+agentDefinition.Tools.Add(memorySearchTool);
+
 AIAgent agent = await aiProjectClient.CreateAIAgentAsync(
     name: AgentName,
-    creationOptions: new AgentVersionCreationOptions(
-        new PromptAgentDefinition(model: deploymentName)
-        {
-            Instructions = AgentInstructions,
-            Tools =
-            {
-                // MemorySearchTool can be implicitly converted to ResponseTool
-                memorySearchTool
-            }
-        })
-);
+    creationOptions: new AgentVersionCreationOptions(agentDefinition));
 
 Console.WriteLine("Agent created with Memory Search tool. Starting conversation...\n");
 
-// Conversation 1: Share some personal information
+// Step 4: First conversation - share some personal information
 Console.WriteLine("User: My name is Alice and I love programming in C#.");
 AgentResponse response1 = await agent.RunAsync("My name is Alice and I love programming in C#.");
 Console.WriteLine($"Agent: {response1.Messages.LastOrDefault()?.Text}\n");
 
-// Allow time for memory to be indexed
-await Task.Delay(2000);
+// Wait for memories to be indexed
+Console.WriteLine("Waiting for memories to be indexed...");
+await Task.Delay(5000);
 
-// Conversation 2: Test if the agent remembers
+// Step 5: Second conversation - test if the agent remembers
 Console.WriteLine("User: What's my name and what programming language do I prefer?");
 AgentResponse response2 = await agent.RunAsync("What's my name and what programming language do I prefer?");
 Console.WriteLine($"Agent: {response2.Messages.LastOrDefault()?.Text}\n");
 
-// Inspect memory search results if available in raw response items
-// Note: Memory search tool call results appear as AgentResponseItem types
+// Step 6: Inspect memory search results if available in raw response items
 foreach (var message in response2.Messages)
 {
     if (message.RawRepresentation is AgentResponseItem agentResponseItem &&
@@ -96,11 +97,10 @@ foreach (var message in response2.Messages)
     }
 }
 
-// Cleanup: Delete the agent (memory store persists and should be cleaned up separately if needed)
-Console.WriteLine("\nCleaning up agent...");
+// Cleanup: Delete the agent and memory store
+Console.WriteLine("\nCleaning up...");
 await aiProjectClient.Agents.DeleteAgentAsync(agent.Name);
-Console.WriteLine("Agent deleted successfully.");
+Console.WriteLine("Agent deleted.");
 
-// NOTE: Memory stores are long-lived resources and are NOT deleted with the agent.
-// To delete a memory store, use the Azure Portal or Python SDK:
-// await project_client.memory_stores.delete(memory_store.name)
+await aiProjectClient.MemoryStores.DeleteMemoryStoreAsync(name: memoryStore.Name);
+Console.WriteLine("Memory store deleted.");
