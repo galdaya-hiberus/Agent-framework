@@ -9,7 +9,7 @@ from agent_framework.azure._entra_id_authentication import (
     get_entra_auth_token,
     get_entra_auth_token_async,
 )
-from agent_framework.exceptions import ServiceInvalidAuthError
+from agent_framework.exceptions import ChatClientInvalidAuthException
 
 
 @pytest.fixture
@@ -59,24 +59,24 @@ async def test_get_entra_auth_token_async_success(mock_async_credential: MagicMo
 
 
 def test_get_entra_auth_token_missing_endpoint(mock_credential: MagicMock) -> None:
-    """Test that missing token endpoint raises ServiceInvalidAuthError."""
+    """Test that missing token endpoint raises ChatClientInvalidAuthException."""
     # Test with empty string
-    with pytest.raises(ServiceInvalidAuthError, match="A token endpoint must be provided"):
+    with pytest.raises(ChatClientInvalidAuthException, match="A token endpoint must be provided"):
         get_entra_auth_token(mock_credential, "")
 
     # Test with None
-    with pytest.raises(ServiceInvalidAuthError, match="A token endpoint must be provided"):
+    with pytest.raises(ChatClientInvalidAuthException, match="A token endpoint must be provided"):
         get_entra_auth_token(mock_credential, None)  # type: ignore
 
 
 async def test_get_entra_auth_token_async_missing_endpoint(mock_async_credential: MagicMock) -> None:
-    """Test that missing token endpoint raises ServiceInvalidAuthError in async function."""
+    """Test that missing token endpoint raises ChatClientInvalidAuthException in async function."""
     # Test with empty string
-    with pytest.raises(ServiceInvalidAuthError, match="A token endpoint must be provided"):
+    with pytest.raises(ChatClientInvalidAuthException, match="A token endpoint must be provided"):
         await get_entra_auth_token_async(mock_async_credential, "")
 
     # Test with None
-    with pytest.raises(ServiceInvalidAuthError, match="A token endpoint must be provided"):
+    with pytest.raises(ChatClientInvalidAuthException, match="A token endpoint must be provided"):
         await get_entra_auth_token_async(mock_async_credential, None)  # type: ignore
 
 

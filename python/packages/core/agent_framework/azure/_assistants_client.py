@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic
 from openai.lib.azure import AsyncAzureADTokenProvider, AsyncAzureOpenAI
 
 from .._settings import load_settings
-from ..exceptions import ServiceInitializationError
 from ..openai import OpenAIAssistantsClient
 from ..openai._assistants_client import OpenAIAssistantsOptions
 from ._entra_id_authentication import get_entra_auth_token
@@ -151,7 +150,7 @@ class AzureOpenAIAssistantsClient(
         _apply_azure_defaults(azure_openai_settings, default_api_version=self.DEFAULT_AZURE_API_VERSION)
 
         if not azure_openai_settings["chat_deployment_name"]:
-            raise ServiceInitializationError(
+            raise ValueError(
                 "Azure OpenAI deployment name is required. Set via 'deployment_name' parameter "
                 "or 'AZURE_OPENAI_CHAT_DEPLOYMENT_NAME' environment variable."
             )
@@ -169,7 +168,7 @@ class AzureOpenAIAssistantsClient(
             ad_token = get_entra_auth_token(credential, token_ep)
 
         if not async_client and not azure_openai_settings["api_key"] and not ad_token and not ad_token_provider:
-            raise ServiceInitializationError("The Azure OpenAI API key, ad_token, or ad_token_provider is required.")
+            raise ValueError("The Azure OpenAI API key, ad_token, or ad_token_provider is required.")
 
         # Create Azure client if not provided
         if not async_client:

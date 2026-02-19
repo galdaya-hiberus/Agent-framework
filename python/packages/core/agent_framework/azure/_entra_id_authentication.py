@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from azure.core.exceptions import ClientAuthenticationError
 
-from ..exceptions import ServiceInvalidAuthError
+from ..exceptions import ChatClientInvalidAuthException
 
 if TYPE_CHECKING:
     from azure.core.credentials import TokenCredential
@@ -37,7 +37,7 @@ def get_entra_auth_token(
         The Azure token or None if the token could not be retrieved.
     """
     if not token_endpoint:
-        raise ServiceInvalidAuthError(
+        raise ChatClientInvalidAuthException(
             "A token endpoint must be provided either in settings, as an environment variable, or as an argument."
         )
 
@@ -69,7 +69,7 @@ async def get_entra_auth_token_async(
         The Azure token or None if the token could not be retrieved.
     """
     if not token_endpoint:
-        raise ServiceInvalidAuthError(
+        raise ChatClientInvalidAuthException(
             "A token endpoint must be provided either in settings, as an environment variable, or as an argument."
         )
 
