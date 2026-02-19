@@ -14,7 +14,6 @@ from openai.lib.azure import AsyncAzureOpenAI
 
 from .._settings import SecretString
 from .._telemetry import APP_INFO, prepend_agent_framework_to_user_agent
-from ..exceptions import ServiceInitializationError
 from ..openai._shared import OpenAIBase
 from ._entra_id_authentication import get_entra_auth_token
 
@@ -179,12 +178,10 @@ class AzureOpenAIConfigMixin(OpenAIBase):
                 ad_token = get_entra_auth_token(credential, token_endpoint)
 
             if not api_key and not ad_token and not ad_token_provider:
-                raise ServiceInitializationError(
-                    "Please provide either api_key, ad_token or ad_token_provider or a client."
-                )
+                raise ValueError("Please provide either api_key, ad_token or ad_token_provider or a client.")
 
             if not endpoint and not base_url:
-                raise ServiceInitializationError("Please provide an endpoint or a base_url")
+                raise ValueError("Please provide an endpoint or a base_url")
 
             args: dict[str, Any] = {
                 "default_headers": merged_headers,
